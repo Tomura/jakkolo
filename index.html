@@ -10,7 +10,9 @@
   --bg:light-dark(#fff,#20130b);--ink:light-dark(#2a1608,#fbeedd);--soft:light-dark(#6d543f,#cbb096);
   --wood:light-dark(#efb768,#4a2b14);--line:light-dark(#dccab6,#533a27);
   --btn:light-dark(#2a1608,#fbeedd);--btnink:light-dark(#fff,#2a1608);
-  --best:light-dark(#1b4fa8,#2a62c4)}
+  --focus:light-dark(#1b4fa8,#8db8ff);
+  --gold1:light-dark(#fff0b0,#7a5a08);--gold2:light-dark(#ffd34d,#543c00);
+  --goldline:light-dark(#c48a00,#e8b730);--goldink:light-dark(#2a1608,#fff3cf)}
 :root[data-theme=light]{color-scheme:light}
 :root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
@@ -26,7 +28,7 @@ button{cursor:pointer;border:2px solid currentColor;background:none;padding:8px 
 button.main{background:var(--btn);color:var(--btnink);border-color:var(--btn)}
 button:disabled{opacity:.4;cursor:default}
 input{border:2px solid var(--ink);background:var(--bg);color:var(--ink);padding:8px 12px;width:100%}
-:focus-visible{outline:3px solid var(--best);outline-offset:2px}
+:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
 .row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
 .between{justify-content:space-between}
 svg{display:block;width:100%;height:auto}
@@ -45,12 +47,11 @@ svg{display:block;width:100%;height:auto}
 
 #list{list-style:none;margin:0;padding:0}
 #list li{border-bottom:1px solid var(--line);padding:12px;margin-inline:-12px}
-#list li.best{background:var(--best);color:#fff;border-radius:12px;border-color:transparent}
+#list li.best{background:linear-gradient(160deg,var(--gold1),var(--gold2));color:var(--goldink);border:2px solid var(--goldline);border-radius:12px;padding:11px 10px}
 .top{display:flex;align-items:center;gap:12px;width:100%;border:0;padding:0;text-align:left;font-weight:400}
 .name{flex:1;font-size:20px;font-weight:700;overflow-wrap:anywhere}
 .name small{display:block;font-size:15px;font-weight:400}
 .gap{text-align:right;font-size:16px;color:var(--soft)}
-.best .gap,.best .none{color:#fff}
 .crown{display:inline-block;width:1.35em;height:auto;vertical-align:-.12em}
 .best .top>.crown{width:46px;flex:none;transform:rotate(-8deg)}
 .best.new .top>.crown{animation:drop .5s ease-out}
@@ -59,8 +60,8 @@ svg{display:block;width:100%;height:auto}
 .total{font-size:32px;font-weight:700;line-height:1;min-width:2.2em;text-align:right;font-variant-numeric:tabular-nums}
 .rounds{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
 .rounds button{min-height:44px;min-width:52px;padding:2px 8px;border:1px solid var(--line);line-height:1.15;font-variant-numeric:tabular-nums}
-.best .rounds button{border-color:#ffffff80}
-.rounds button[aria-pressed=true]{outline:3px solid var(--wood)}
+.best .rounds button{border-color:var(--goldline)}
+.rounds button[aria-pressed=true]{outline:3px solid var(--focus)}
 .rounds small{display:block;font-size:13px;font-weight:400}
 .none{color:var(--soft);font-size:15px}
 dialog{border:0;border-radius:14px;padding:22px;max-width:min(420px,calc(100vw - 32px));background:var(--bg);color:var(--ink)}
