@@ -1,5 +1,7 @@
 # Jakkolo Punktezähler
 
+Kleiner Demonstrator für meine Eltern, um zu verstehen was Vibe coding macht.
+
 **App öffnen: https://tomura.github.io/jakkolo/**
 
 Punkte beim Jakkolo (Sjoelen) mitschreiben, für 1 bis 20 Spieler. Der Spielstand liegt im Local Storage des Browsers.
