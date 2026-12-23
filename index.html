@@ -51,6 +51,11 @@ svg{display:block;width:100%;height:auto}
 .name small{display:block;font-size:15px;font-weight:400}
 .gap{text-align:right;font-size:16px;color:var(--soft)}
 .best .gap,.best .none{color:#fff}
+.crown{display:inline-block;width:1.35em;height:auto;vertical-align:-.12em}
+.best .top>.crown{width:46px;flex:none;transform:rotate(-8deg)}
+.best.new .top>.crown{animation:drop .5s ease-out}
+@keyframes drop{0%{transform:translateY(-36px) rotate(14deg);opacity:0}60%{transform:translateY(4px) rotate(-12deg);opacity:1}100%{transform:rotate(-8deg)}}
+@media(prefers-reduced-motion:reduce){.best.new .top>.crown{animation:none}}
 .total{font-size:32px;font-weight:700;line-height:1;min-width:2.2em;text-align:right;font-variant-numeric:tabular-nums}
 .rounds{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
 .rounds button{min-height:44px;min-width:52px;padding:2px 8px;border:1px solid var(--line);line-height:1.15;font-variant-numeric:tabular-nums}
@@ -117,6 +122,12 @@ dialog .row{margin-top:18px}
   </div>
 </main>
 
+<template id="crown"><svg class="crown" viewBox="0 0 48 36" role="img" aria-label="Platz 1">
+  <path d="M5 30 2 10l12 9L24 4l10 15 12-9-3 20z" fill="#ffc928" stroke="#7a4a00" stroke-width="2" stroke-linejoin="round"/>
+  <path d="M5 28h38v6H5z" fill="#f0a500" stroke="#7a4a00" stroke-width="2" stroke-linejoin="round"/>
+  <g fill="#d8232a" stroke="#7a4a00"><circle cx="24" cy="22" r="3"/><circle cx="3" cy="9" r="2.5"/><circle cx="24" cy="4" r="2.5"/><circle cx="45" cy="9" r="2.5"/></g>
+</svg></template>
+
 <dialog id="ask">
   <h2>Neue Partie beginnen?</h2>
   <p>Die Punkte dieser Partie werden gelöscht. Die Namen bleiben erhalten.</p>
@@ -132,6 +143,7 @@ const touch = matchMedia('(pointer: coarse)').matches;
 // names: Vorlage für die nächste Partie, players: laufende Partie oder null,
 // chosen: von Hand gewählter Spieler, past: frühere Stände für "Rückgängig"
 let state = { count: 2, names: [], players: null, chosen: null, past: [] };
+let leaders = null; // Führende beim letzten Zeichnen, damit nur eine neue Krone hereinfällt
 let edit = null; // { p, r }: Runde, die gerade geändert wird
 
 function load() {
@@ -150,6 +162,7 @@ function el(tag, props = {}, ...kids) {
   e.append(...kids);
   return e;
 }
+const crown = () => $('crown').content.firstElementChild.cloneNode(true);
 const total = p => p.scores.reduce((a, b) => a + b, 0);
 
 // Dran ist, wer am wenigsten Runden hat; bei Gleichstand der Erste in der Reihe.
@@ -202,14 +215,19 @@ function renderGame() {
 
   const top = Math.max(...ps.map(total));
   const begun = ps.some(p => p.scores.length);
+  const before = leaders;
+  leaders = [];
   $('list').replaceChildren(...ps.map((p, i) => {
     const sum = total(p), best = begun && ps.length > 1 && p.scores.length > 0 && sum === top;
     const name = el('span', { className: 'name' }, p.name);
     if (i === now) name.append(el('small', { textContent: 'am Zug' }));
-    const gap = !begun || ps.length < 2 ? '' : best ? 'Führt' : `${top - sum} Rückstand`;
+    const gap = el('span', { className: 'gap' });
+    if (begun && ps.length > 1 && !best) gap.append(`noch ${top - sum} bis `, crown());
+    if (best) leaders.push(i);
     const head = el('button', { type: 'button', className: 'top' }, name,
-      el('span', { className: 'gap', textContent: gap }),
+      gap,
       el('span', { className: 'total', textContent: sum }));
+    if (best) head.prepend(crown());
     head.onclick = () => { edit = null; state.chosen = i; $('points').value = ''; store(); render(); focusPoints(); };
     const rounds = el('div', { className: 'rounds' }, ...p.scores.map((s, r) => {
       const b = el('button', { type: 'button' }, el('small', { textContent: 'R' + (r + 1) }), String(s));
@@ -219,7 +237,7 @@ function renderGame() {
       return b;
     }));
     if (!p.scores.length) rounds.append(el('span', { className: 'none', textContent: 'Noch keine Runde' }));
-    return el('li', { className: best ? 'best' : '' }, head, rounds);
+    return el('li', { className: !best ? '' : before && !before.includes(i) ? 'best new' : 'best' }, head, rounds);
   }));
 }
 function focusPoints() {
@@ -267,6 +285,7 @@ $('undo').onclick = () => {
   render();
 };
 function reset() {
+  leaders = null;
   state.players = null;
   state.past = [];
   state.chosen = null;
