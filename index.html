@@ -1,0 +1,292 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Jakkolo Punktezähler</title>
+<meta name="description" content="Punkte beim Jakkolo (Sjoelen) mitschreiben: Runden, Gesamtpunkte und Abstand zum Besten.">
+<style>
+:root{color-scheme:light dark;
+  --bg:light-dark(#fff,#20130b);--ink:light-dark(#2a1608,#fbeedd);--soft:light-dark(#6d543f,#cbb096);
+  --wood:light-dark(#efb768,#4a2b14);--line:light-dark(#dccab6,#533a27);
+  --btn:light-dark(#2a1608,#fbeedd);--btnink:light-dark(#fff,#2a1608);
+  --best:light-dark(#1b4fa8,#2a62c4)}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.45 "Trebuchet MS","Segoe UI",system-ui,sans-serif}
+.in{max-width:760px;margin:auto;padding:20px 16px}
+.wood{background:var(--wood)}
+h1{font-size:clamp(32px,8vw,46px);line-height:1.05;margin:0 0 16px}
+h2{font-size:21px;margin:0}
+p{margin:0}
+button,input{font:inherit;color:inherit;min-height:48px;border-radius:10px}
+button{cursor:pointer;border:2px solid currentColor;background:none;padding:8px 16px;font-weight:700}
+button.main{background:var(--btn);color:var(--btnink);border-color:var(--btn)}
+button:disabled{opacity:.4;cursor:default}
+input{border:2px solid var(--ink);background:var(--bg);color:var(--ink);padding:8px 12px;width:100%}
+:focus-visible{outline:3px solid var(--best);outline-offset:2px}
+.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.between{justify-content:space-between}
+svg{display:block;width:100%;height:auto}
+#warn{background:#a51d1d;color:#fff;padding:10px 16px}
+
+.step button{width:48px;padding:0;font-size:24px}
+#count{font-size:32px;font-weight:700;min-width:1.6em;text-align:center}
+#names{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:10px;margin:18px 0}
+
+#who{font-size:clamp(30px,8vw,44px);line-height:1.1;font-weight:700;overflow-wrap:anywhere}
+#entry{display:flex;gap:10px;margin-top:14px}
+#points{font-size:28px;font-weight:700;height:60px;flex:1}
+#entry button{height:60px}
+#more{margin-top:10px}
+#msg{min-height:1.45em;margin-top:6px;font-weight:700}
+
+#list{list-style:none;margin:0;padding:0}
+#list li{border-bottom:1px solid var(--line);padding:12px;margin-inline:-12px}
+#list li.best{background:var(--best);color:#fff;border-radius:12px;border-color:transparent}
+.top{display:flex;align-items:center;gap:12px;width:100%;border:0;padding:0;text-align:left;font-weight:400}
+.name{flex:1;font-size:20px;font-weight:700;overflow-wrap:anywhere}
+.name small{display:block;font-size:15px;font-weight:400}
+.gap{text-align:right;font-size:16px;color:var(--soft)}
+.best .gap,.best .none{color:#fff}
+.total{font-size:32px;font-weight:700;line-height:1;min-width:2.2em;text-align:right;font-variant-numeric:tabular-nums}
+.rounds{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.rounds button{min-height:44px;min-width:52px;padding:2px 8px;border:1px solid var(--line);line-height:1.15;font-variant-numeric:tabular-nums}
+.best .rounds button{border-color:#ffffff80}
+.rounds button[aria-pressed=true]{outline:3px solid var(--wood)}
+.rounds small{display:block;font-size:13px;font-weight:400}
+.none{color:var(--soft);font-size:15px}
+dialog{border:0;border-radius:14px;padding:22px;max-width:min(420px,calc(100vw - 32px));background:var(--bg);color:var(--ink)}
+dialog::backdrop{background:#0009}
+dialog .row{margin-top:18px}
+</style>
+</head>
+<body>
+<p id="warn" hidden>Dieser Browser speichert nichts. Beim Schließen geht der Spielstand verloren.</p>
+
+<main id="setup" hidden>
+  <div class="wood"><div class="in">
+    <h1>Jakkolo Punktezähler</h1>
+    <svg viewBox="0 0 700 170" role="img" aria-label="Jakkolo-Brett mit den vier Toren 2, 3, 4 und 1">
+      <rect width="700" height="170" rx="10" fill="#8a4b1d"/>
+      <path d="M14 104h672v66H14z" fill="#f7d49b"/>
+      <path d="M14 104h672v10H14z" fill="#d9a55e"/>
+      <g fill="#3b1d0a"><path d="M52 104V78a34 34 0 0 1 68 0v26zM228 104V78a34 34 0 0 1 68 0v26zM404 104V78a34 34 0 0 1 68 0v26zM580 104V78a34 34 0 0 1 68 0v26z"/></g>
+      <g fill="#fff" font-size="34" font-weight="700" text-anchor="middle" font-family="Trebuchet MS,sans-serif"><text x="86" y="92">2</text><text x="262" y="92">3</text><text x="438" y="92">4</text><text x="614" y="92">1</text></g>
+      <g><ellipse cx="352" cy="146" rx="32" ry="13" fill="#5b2c0e"/><ellipse cx="352" cy="140" rx="32" ry="13" fill="#c4702c"/><ellipse cx="352" cy="140" rx="17" ry="6" fill="#a4581d"/>
+      <ellipse cx="180" cy="136" rx="28" ry="11" fill="#5b2c0e"/><ellipse cx="180" cy="131" rx="28" ry="11" fill="#c4702c"/><ellipse cx="180" cy="131" rx="15" ry="5" fill="#a4581d"/></g>
+    </svg>
+  </div></div>
+  <form id="start" class="in" autocomplete="off">
+    <div class="row between">
+      <h2>Wie viele spielen mit?</h2>
+      <div class="row step">
+        <button type="button" id="less" aria-label="Ein Spieler weniger">−</button>
+        <output id="count"></output>
+        <button type="button" id="plus" aria-label="Ein Spieler mehr">+</button>
+      </div>
+    </div>
+    <div id="names"></div>
+    <button class="main">Partie starten</button>
+  </form>
+</main>
+
+<main id="game" hidden>
+  <div class="wood"><div class="in">
+    <p id="label"></p>
+    <h1 id="who"></h1>
+    <form id="entry" autocomplete="off">
+      <input id="points" inputmode="numeric" maxlength="4" placeholder="Punkte" aria-labelledby="label who">
+      <button class="main" id="save">Eintragen</button>
+    </form>
+    <p id="msg" role="status"></p>
+    <div class="row" id="more" hidden>
+      <button type="button" id="cancel">Abbrechen</button>
+      <button type="button" id="remove">Runde löschen</button>
+    </div>
+  </div></div>
+  <div class="in">
+    <ol id="list"></ol>
+    <p class="none" style="margin:14px 0">Tippe auf einen Namen, um diesen Spieler dranzunehmen, oder auf eine Runde, um sie zu ändern.</p>
+    <div class="row">
+      <button type="button" id="undo">Rückgängig</button>
+      <button type="button" id="fresh">Neue Partie</button>
+    </div>
+  </div>
+</main>
+
+<dialog id="ask">
+  <h2>Neue Partie beginnen?</h2>
+  <p>Die Punkte dieser Partie werden gelöscht. Die Namen bleiben erhalten.</p>
+  <div class="row"><button type="button" class="main" id="yes">Neue Partie</button><button type="button" id="no">Weiterspielen</button></div>
+</dialog>
+
+<script>
+{
+const KEY = 'jakkolo-v1', MAX = 20;
+const $ = id => document.getElementById(id);
+const touch = matchMedia('(pointer: coarse)').matches;
+
+// names: Vorlage für die nächste Partie, players: laufende Partie oder null,
+// chosen: von Hand gewählter Spieler, past: frühere Stände für "Rückgängig"
+let state = { count: 2, names: [], players: null, chosen: null, past: [] };
+let edit = null; // { p, r }: Runde, die gerade geändert wird
+
+function load() {
+  try {
+    const s = JSON.parse(localStorage.getItem(KEY));
+    if (s && typeof s === 'object') state = { ...state, ...s };
+  } catch { /* leerer oder defekter Speicher: neu anfangen */ }
+}
+function store() {
+  try { localStorage.setItem(KEY, JSON.stringify(state)); $('warn').hidden = true; }
+  catch { $('warn').hidden = false; }
+}
+
+function el(tag, props = {}, ...kids) {
+  const e = Object.assign(document.createElement(tag), props);
+  e.append(...kids);
+  return e;
+}
+const total = p => p.scores.reduce((a, b) => a + b, 0);
+
+// Dran ist, wer am wenigsten Runden hat; bei Gleichstand der Erste in der Reihe.
+function active() {
+  if (state.chosen !== null) return state.chosen;
+  const n = state.players.map(p => p.scores.length);
+  return n.indexOf(Math.min(...n));
+}
+function change(fn) {
+  state.past.push(JSON.stringify(state.players));
+  state.past = state.past.slice(-50);
+  fn();
+  state.chosen = null;
+  edit = null;
+  $('points').value = '';
+  store();
+  render();
+}
+
+function render() {
+  $('setup').hidden = !!state.players;
+  $('game').hidden = !state.players;
+  state.players ? renderGame() : renderSetup();
+}
+
+function renderSetup() {
+  $('count').textContent = state.count;
+  $('less').disabled = state.count <= 1;
+  $('plus').disabled = state.count >= MAX;
+  const box = $('names');
+  while (box.children.length > state.count) box.lastChild.remove();
+  while (box.children.length < state.count) {
+    const i = box.children.length;
+    const input = el('input', { id: 'name' + i, maxLength: 24, value: state.names[i] || '', placeholder: 'Spieler ' + (i + 1) });
+    input.setAttribute('aria-label', 'Name von Spieler ' + (i + 1));
+    input.oninput = () => { state.names[i] = input.value; store(); };
+    box.append(input);
+  }
+}
+
+function renderGame() {
+  const ps = state.players, now = edit ? edit.p : active();
+  const round = edit ? edit.r + 1 : ps[now].scores.length + 1;
+  $('label').textContent = edit ? `Runde ${round} ändern` : `Runde ${round}, am Zug:`;
+  $('who').textContent = ps[now].name;
+  $('save').textContent = edit ? 'Ändern' : 'Eintragen';
+  $('more').hidden = !edit;
+  $('undo').disabled = !state.past.length;
+  $('msg').textContent = '';
+
+  const top = Math.max(...ps.map(total));
+  const begun = ps.some(p => p.scores.length);
+  $('list').replaceChildren(...ps.map((p, i) => {
+    const sum = total(p), best = begun && ps.length > 1 && p.scores.length > 0 && sum === top;
+    const name = el('span', { className: 'name' }, p.name);
+    if (i === now) name.append(el('small', { textContent: 'am Zug' }));
+    const gap = !begun || ps.length < 2 ? '' : best ? 'Führt' : `${top - sum} Rückstand`;
+    const head = el('button', { type: 'button', className: 'top' }, name,
+      el('span', { className: 'gap', textContent: gap }),
+      el('span', { className: 'total', textContent: sum }));
+    head.onclick = () => { edit = null; state.chosen = i; $('points').value = ''; store(); render(); focusPoints(); };
+    const rounds = el('div', { className: 'rounds' }, ...p.scores.map((s, r) => {
+      const b = el('button', { type: 'button' }, el('small', { textContent: 'R' + (r + 1) }), String(s));
+      b.setAttribute('aria-label', `${p.name}, Runde ${r + 1}: ${s} Punkte, ändern`);
+      b.setAttribute('aria-pressed', !!edit && edit.p === i && edit.r === r);
+      b.onclick = () => { edit = { p: i, r }; render(); $('points').value = s; focusPoints(); $('points').select(); };
+      return b;
+    }));
+    if (!p.scores.length) rounds.append(el('span', { className: 'none', textContent: 'Noch keine Runde' }));
+    return el('li', { className: best ? 'best' : '' }, head, rounds);
+  }));
+}
+function focusPoints() {
+  scrollTo(0, 0);
+  $('points').focus();
+}
+
+$('less').onclick = () => { state.count--; store(); render(); };
+$('plus').onclick = () => { state.count++; store(); render(); };
+$('start').onsubmit = e => {
+  e.preventDefault();
+  state.players = Array.from({ length: state.count }, (_, i) =>
+    ({ name: (state.names[i] || '').trim() || 'Spieler ' + (i + 1), scores: [] }));
+  state.past = [];
+  state.chosen = null;
+  store();
+  render();
+  scrollTo(0, 0);
+  if (!touch) $('points').focus();
+};
+$('entry').onsubmit = e => {
+  e.preventDefault();
+  const text = $('points').value.trim();
+  if (!/^\d+$/.test(text)) {
+    $('msg').textContent = 'Bitte eine ganze Zahl ab 0 eingeben.';
+    $('points').focus();
+    return;
+  }
+  const target = edit || { p: active() };
+  change(() => {
+    const s = state.players[target.p].scores;
+    s[target.r ?? s.length] = Number(text);
+  });
+  // Am Handy die Tastatur schließen, damit der Spielstand sichtbar ist.
+  touch ? $('points').blur() : $('points').focus();
+};
+$('remove').onclick = () => { const { p, r } = edit; change(() => state.players[p].scores.splice(r, 1)); };
+$('cancel').onclick = () => { edit = null; $('points').value = ''; render(); };
+$('undo').onclick = () => {
+  state.players = JSON.parse(state.past.pop());
+  state.chosen = null;
+  edit = null;
+  $('points').value = '';
+  store();
+  render();
+};
+function reset() {
+  state.players = null;
+  state.past = [];
+  state.chosen = null;
+  edit = null;
+  $('points').value = '';
+  store();
+  render();
+  scrollTo(0, 0);
+}
+$('fresh').onclick = () => state.players.some(p => p.scores.length) ? $('ask').showModal() : reset();
+$('yes').onclick = () => { $('ask').close(); reset(); };
+$('no').onclick = () => $('ask').close();
+
+// Zweiter offener Tab: Stand übernehmen, statt ihn später zu überschreiben.
+addEventListener('storage', e => { if (e.key === KEY && e.newValue) { load(); edit = null; $('names').replaceChildren(); render(); } });
+
+load();
+store();
+render();
+}
+</script>
+</body>
+</html>
