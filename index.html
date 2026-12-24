@@ -97,6 +97,10 @@ svg{display:block;width:100%;height:auto}
 .dot{display:inline-block;width:.75em;height:.75em;border-radius:50%;background:var(--edge);margin-right:.35em}
 #cols{display:grid;gap:32px}
 #cols h2{margin-bottom:10px}
+#views{display:flex;gap:6px;margin-bottom:12px}
+#views button{flex:1 1 auto;max-width:150px;min-height:44px;padding:4px 5px;font-size:15px;border:2px solid var(--line)}
+#views button[aria-pressed=true]{background:var(--btn);color:var(--btnink);border-color:var(--btn)}
+@media(max-width:360px){#views{gap:4px}#views button{font-size:14px;padding:4px 3px}}
 #chart{display:block;width:100%;touch-action:pan-y}
 #chart text{fill:var(--ink)}#chart .axis{fill:var(--soft)}
 #chart .grid{stroke:var(--line)}
@@ -196,6 +200,7 @@ dialog .row{margin-top:18px}
     <div id="cols">
       <section id="course">
         <h2 id="charttitle"></h2>
+        <div id="views" role="group" aria-label="Was der Verlauf zeigt"></div>
         <svg id="chart" role="img" aria-labelledby="charttitle"></svg>
         <p id="read" role="status"></p>
       </section>
@@ -241,8 +246,8 @@ const touch = matchMedia('(pointer: coarse)').matches;
 
 // names: Vorlage für die nächste Partie, players: laufende Partie oder null,
 // chosen: von Hand gewählter Spieler, past: frühere Stände für "Rückgängig",
-// ended: Partie beendet, die Siegerehrung ist zu sehen
-let state = { count: 2, names: [], players: null, chosen: null, past: [], ended: false };
+// ended: Partie beendet, die Siegerehrung ist zu sehen, view: gewählte Ansicht im Verlauf
+let state = { count: 2, names: [], players: null, chosen: null, past: [], ended: false, view: 'gap' };
 let leaders = null; // Führende beim letzten Zeichnen, damit nur eine neue Krone hereinfällt
 let edit = null; // { p, r }: Runde, die gerade geändert wird
 
@@ -453,7 +458,6 @@ function renderEnd() {
   }));
 
   $('course').hidden = solo && a.rounds < 2;
-  $('charttitle').textContent = solo ? 'Punkte pro Runde' : 'Rückstand auf die Spitze nach jeder Runde';
   picked = null;
   drawChart();
 }
@@ -488,6 +492,29 @@ function renderTiles(ps, a, solo) {
     el('div', {}, el('dt', { textContent: label }), el('dd', { className: 'big', textContent: value }), el('dd', {}, ...text))));
 }
 
+// Ansichten im Verlauf. value: Wert von Spieler p nach Runde r, others: alle, die Runde r gespielt haben.
+// down: kleine Werte stehen oben, start: Linien beginnen vor Runde 1 bei 0
+const VIEWS = {
+  gap: { name: 'Rückstand', title: 'Rückstand auf die Spitze', down: true, start: true,
+    value: (p, r, others) => Math.max(...others.map(q => sumTo(q, r))) - sumTo(p, r),
+    tick: v => v ? '−' + num(v) : '0',
+    text: (v, r, sum) => `nach Runde ${r}: ${points(sum)}, ` + (v ? `${num(v)} hinter der Spitze` : 'an der Spitze') },
+  sum: { name: 'Gesamt', title: 'Gesamtpunkte', start: true,
+    value: (p, r) => sumTo(p, r), tick: v => num(v),
+    text: (v, r) => `nach Runde ${r}: ${points(v)}` },
+  round: { name: 'Je Runde', title: 'Punkte in jeder Runde',
+    value: (p, r) => p.scores[r - 1], tick: v => num(v),
+    text: (v, r) => `in Runde ${r}: ${points(v)}` },
+  rank: { name: 'Platz', title: 'Platzierung', down: true,
+    value: (p, r, others) => 1 + others.filter(q => sumTo(q, r) > sumTo(p, r)).length, tick: v => v + '.',
+    text: (v, r, sum) => `nach Runde ${r}: Platz ${v} mit ${sum === 1 ? '1 Punkt' : num(sum) + ' Punkten'}` },
+};
+// Allein gibt es weder Rückstand noch Platzierung
+function currentView(solo) {
+  const keys = solo ? ['round', 'sum'] : Object.keys(VIEWS);
+  return { keys, key: keys.includes(state.view) ? state.view : keys[0] };
+}
+
 let picked = null; // im Verlauf angetippter Spieler
 let spots = [];    // Punkte des Verlaufs zum Antippen
 function svg(tag, attrs, text) {
@@ -506,25 +533,36 @@ function drawChart() {
   const right = solo ? 14 : Math.max(...a.played.map(i => label(i).length)) * size * .58 + 26;
   const x0 = size * 3.3, x1 = W - right, y0 = 14, y1 = H - 30;
 
-  // Verlauf je Spieler: Rückstand ab dem Start bei 0, allein die Punkte je Runde
-  const series = a.played.map(i => ({ i, pts: solo
-    ? ps[i].scores.map((v, r) => ({ r: r + 1, v }))
-    : [{ r: 0, v: 0 }, ...ps[i].scores.map((_, r) => ({ r: r + 1,
-        v: Math.max(...a.played.filter(j => ps[j].scores.length > r).map(j => sumTo(ps[j], r + 1))) - sumTo(ps[i], r + 1) }))] }));
-  const high = Math.max(1, ...series.flatMap(s => s.pts.map(p => p.v)));
-  const raw = high / 4, mag = 10 ** Math.floor(Math.log10(raw));
-  const step = Math.max(1, [1, 2, 5, 10].find(m => m * mag >= raw) * mag);
-  const end = Math.ceil(high / step) * step, r0 = solo ? 1 : 0;
-  const X = r => x0 + (x1 - x0) * (r - r0) / Math.max(1, a.rounds - r0);
-  const Y = v => solo ? y1 - (y1 - y0) * v / end : y0 + (y1 - y0) * v / end;
+  const { keys, key } = currentView(solo), view = VIEWS[key];
+  $('charttitle').textContent = view.title;
+  $('views').replaceChildren(...keys.map(k => {
+    const b = el('button', { type: 'button', id: 'view-' + k, textContent: VIEWS[k].name });
+    b.setAttribute('aria-pressed', k === key);
+    b.onclick = () => { state.view = k; store(); drawChart(); $('view-' + k).focus(); };
+    return b;
+  }));
+
+  const series = a.played.map(i => ({ i, pts: [
+    ...(view.start ? [{ r: 0, v: 0 }] : []),
+    ...ps[i].scores.map((_, k) => ({ r: k + 1, v: view.value(ps[i], k + 1, ps.filter(q => q.scores.length > k)) }))] }));
+  const values = series.flatMap(s => s.pts.map(p => p.v));
+  // Achse auf runde Zahlen legen, bei der Platzierung von 1 bis zum letzten Platz
+  const ranks = key === 'rank', min = ranks ? 1 : Math.min(...values);
+  const max = ranks ? a.played.length : Math.max(min + 1, ...values);
+  const raw = (max - min) / 4, mag = 10 ** Math.floor(Math.log10(raw));
+  const step = ranks ? 1 : Math.max(1, [1, 2, 5, 10].find(m => m * mag >= raw) * mag);
+  const low = ranks ? 1 : Math.floor(min / step) * step, end = ranks ? max : Math.ceil(max / step) * step;
+  const r0 = view.start ? 0 : 1;
+  const X = r => a.rounds === r0 ? x1 : x0 + (x1 - x0) * (r - r0) / (a.rounds - r0);
+  const Y = v => { const part = (v - low) / (end - low); return y0 + (y1 - y0) * (view.down ? part : 1 - part); };
 
   box.setAttribute('viewBox', `0 0 ${W} ${H}`);
   box.style.height = H + 'px';
   box.setAttribute('font-size', size);
   const parts = [];
-  for (let v = 0; v <= end; v += step) {
+  for (let v = low; v <= end; v += step) {
     parts.push(svg('line', { class: 'grid', x1: x0, x2: x1, y1: Y(v), y2: Y(v) }),
-      svg('text', { class: 'axis', x: x0 - 8, y: Y(v) + size * .35, 'text-anchor': 'end' }, v && !solo ? '−' + v : v));
+      svg('text', { class: 'axis', x: x0 - 8, y: Y(v) + size * .35, 'text-anchor': 'end' }, view.tick(v)));
   }
   const every = Math.ceil((a.rounds - r0 + 1) / Math.max(2, Math.floor((x1 - x0) / 34)));
   for (let r = 1; r <= a.rounds; r += every) parts.push(svg('text', { class: 'axis', x: X(r), y: H - 6, 'text-anchor': 'middle' }, 'R' + r));
@@ -532,7 +570,7 @@ function drawChart() {
   // Namen am rechten Rand so weit auseinanderschieben, dass keiner den anderen verdeckt
   const names = series.map(s => ({ i: s.i, y: Y(s.pts.at(-1).v) })).sort((p, q) => p.y - q.y || a.order.indexOf(p.i) - a.order.indexOf(q.i));
   names.forEach((n, k) => { if (k) n.y = Math.max(n.y, names[k - 1].y + gapY); });
-  for (let k = names.length - 1, max = y1 + 4; k >= 0; k--, max -= gapY) names[k].y = Math.min(names[k].y, max);
+  for (let k = names.length - 1, lowest = y1 + 4; k >= 0; k--, lowest -= gapY) names[k].y = Math.min(names[k].y, lowest);
 
   spots = [];
   // Hintere Plätze zuerst zeichnen, damit die vorderen obenauf liegen
@@ -550,16 +588,18 @@ function drawChart() {
     if (!solo) spots.push({ ...last, i: s.i, x: x1 + 40, y: n.y });
   }
   box.replaceChildren(...parts);
-  pick(picked);
+  pick(picked && spots.find(s => s.i === picked.i && s.r === picked.r));
 }
 function pick(p) {
-  picked = p;
+  picked = p || null;
   const ps = state.players;
   $('chart').classList.toggle('pick', !!p);
   $('chart').querySelectorAll('g.player').forEach(g => g.classList.toggle('on', !!p && +g.dataset.i === p.i));
   if (!p) $('read').textContent = 'Tippe auf den Verlauf, um einzelne Werte zu sehen.';
-  else if (ps.filter(q => q.scores.length).length === 1) $('read').textContent = `Runde ${p.r}: ${points(p.v)}`;
-  else $('read').textContent = `${ps[p.i].name} nach Runde ${p.r}: ${points(sumTo(ps[p.i], p.r))}, ` + (p.v ? `${num(p.v)} hinter der Spitze` : 'an der Spitze');
+  else {
+    const solo = ps.filter(q => q.scores.length).length === 1, view = VIEWS[currentView(solo).key];
+    $('read').textContent = `${ps[p.i].name} ${view.text(p.v, p.r, sumTo(ps[p.i], p.r))}`;
+  }
 }
 function pickNear(e) {
   const b = $('chart').getBoundingClientRect(), x = e.clientX - b.left, y = e.clientY - b.top;
