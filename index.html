@@ -74,6 +74,55 @@ svg{display:block;width:100%;height:auto}
 .rounds button[aria-pressed=true]{outline:3px solid currentColor}
 .rounds small{display:block;font-size:13px;font-weight:400}
 .none{color:var(--soft);font-size:15px}
+/* Siegerehrung und Statistik */
+#end .in{max-width:1240px}
+#stage{position:relative;overflow:hidden;text-align:center}
+#stage .in{padding-bottom:0}
+#winner{font-size:clamp(32px,6vw,60px);margin-bottom:6px;overflow-wrap:anywhere;outline:0}
+#sub{font-size:clamp(17px,2vw,24px)}
+#podium{display:flex;align-items:flex-end;justify-content:center;gap:8px;max-width:680px;margin:20px auto 0}
+#podium div{flex:1;max-width:210px}
+#podium .crown{display:block;width:clamp(48px,7vw,72px);margin:0 auto 4px}
+#podium b{display:block;font-size:clamp(16px,2.4vw,26px);line-height:1.15;margin-bottom:6px;overflow-wrap:anywhere}
+#podium p{background:var(--c);color:#fff;border:2px solid var(--edge);border-bottom:0;border-radius:12px 12px 0 0;padding-top:8px;font-size:clamp(18px,2.6vw,28px);font-weight:700;line-height:1.1;font-variant-numeric:tabular-nums}
+#podium p span{display:block;font-size:clamp(34px,5vw,54px)}
+#podium .r1 p{height:clamp(150px,20vw,190px)}#podium .r2 p{height:clamp(112px,15vw,144px)}#podium .r3 p{height:clamp(84px,11vw,106px)}
+#podium.many b{font-size:15px}
+#rest{padding:10px 0}
+#uneven{margin-bottom:20px}
+#tiles{display:grid;grid-template-columns:repeat(2,1fr);gap:20px 24px;margin:0 0 32px}
+#tiles dt{color:var(--soft);font-size:15px}
+#tiles dd{margin:0}
+#tiles .big{font-size:clamp(30px,3.4vw,42px);font-weight:700;line-height:1.15;overflow-wrap:anywhere}
+.dot{display:inline-block;width:.75em;height:.75em;border-radius:50%;background:var(--edge);margin-right:.35em}
+#cols{display:grid;gap:32px}
+#cols h2{margin-bottom:10px}
+#chart{display:block;width:100%;touch-action:pan-y}
+#chart text{fill:var(--ink)}#chart .axis{fill:var(--soft)}
+#chart .grid{stroke:var(--line)}
+#chart .line{fill:none;stroke:var(--edge);stroke-width:2.5;stroke-linejoin:round;stroke-linecap:round}
+#chart .link{stroke:var(--edge);stroke-dasharray:2 3}
+#chart circle{fill:var(--edge);stroke:var(--bg);stroke-width:2}
+#chart .faint :not(text){opacity:.35}#chart .on :not(text){opacity:1}#chart.pick g.player{opacity:.18}#chart.pick g.on{opacity:1}#chart .on .line{stroke-width:4}
+#read{min-height:2.9em;color:var(--soft);font-size:15px}
+table{border-collapse:collapse;width:100%;font-size:clamp(15px,1.5vw,20px);font-variant-numeric:tabular-nums}
+th{font-size:14px;font-weight:400;color:var(--soft)}
+th,td{padding:9px 0 9px 8px;text-align:right;border-bottom:1px solid var(--line)}
+th:nth-child(2),td:nth-child(2){text-align:left;overflow-wrap:anywhere}
+td:nth-child(2),td:nth-child(3){font-weight:700}
+#end .row{margin-top:28px}
+@media(min-width:600px){#tiles{grid-template-columns:repeat(3,1fr)}}
+@media(min-width:1100px){#tiles{grid-template-columns:repeat(6,1fr)}}
+@media(min-width:900px){#cols{grid-template-columns:3fr 2fr}}
+.bit{position:absolute;top:-20px;width:9px;height:15px;pointer-events:none;animation:fall 3.2s ease-in both}
+@keyframes fall{to{transform:translate(var(--x),720px) rotate(900deg)}}
+@keyframes rise{from{transform:translateY(110%)}}
+@keyframes fade{from{opacity:0}}
+/* Beim Beenden: erst Platz 3, dann 2, dann 1, danach Name und Zahlen */
+.party #podium div{animation:rise .6s ease-out both}
+.party #podium .r2{animation-delay:.8s}.party #podium .r1{animation-delay:1.6s}
+.party #winner,.party #sub,.party #rest,.party #stats{animation:fade .5s 2.2s both}
+@media(prefers-reduced-motion:reduce){.party *{animation:none!important}.bit{display:none}}
 dialog{border:0;border-radius:14px;padding:22px;max-width:min(420px,calc(100vw - 32px));background:var(--bg);color:var(--ink)}
 dialog::backdrop{background:#0009}
 dialog .row{margin-top:18px}
@@ -127,8 +176,38 @@ dialog .row{margin-top:18px}
     <ol id="list"></ol>
     <p class="none" style="margin:14px 0">Tippe auf einen Namen, um diesen Spieler dranzunehmen, oder auf eine Runde, um sie zu ändern.</p>
     <div class="row">
+      <button type="button" class="main" id="finish">Partie beenden</button>
       <button type="button" id="undo">Rückgängig</button>
       <button type="button" id="fresh">Neue Partie</button>
+    </div>
+  </div>
+</main>
+
+<main id="end" hidden>
+  <div id="stage" class="wood"><div class="in">
+    <h1 id="winner" tabindex="-1"></h1>
+    <p id="sub"></p>
+    <div id="podium"></div>
+    <p id="rest" hidden></p>
+  </div></div>
+  <div id="stats" class="in">
+    <p id="uneven" hidden></p>
+    <dl id="tiles"></dl>
+    <div id="cols">
+      <section id="course">
+        <h2 id="charttitle"></h2>
+        <svg id="chart" role="img" aria-labelledby="charttitle"></svg>
+        <p id="read" role="status"></p>
+      </section>
+      <section>
+        <h2>Alle Ergebnisse</h2>
+        <table><thead><tr id="cells"></tr></thead><tbody id="table"></tbody></table>
+      </section>
+    </div>
+    <div class="row">
+      <button type="button" class="main" id="rematch">Revanche</button>
+      <button type="button" id="resume">Weiterspielen</button>
+      <button type="button" id="again">Neue Partie</button>
     </div>
   </div>
 </main>
@@ -142,7 +221,13 @@ dialog .row{margin-top:18px}
 <dialog id="ask">
   <h2>Neue Partie beginnen?</h2>
   <p>Die Punkte dieser Partie werden gelöscht. Die Namen bleiben erhalten.</p>
-  <div class="row"><button type="button" class="main" id="yes">Neue Partie</button><button type="button" id="no">Weiterspielen</button></div>
+  <div class="row"><button type="button" class="main" id="yes">Neue Partie</button><button type="button" id="no">Abbrechen</button></div>
+</dialog>
+
+<dialog id="early">
+  <h2>Partie schon beenden?</h2>
+  <p id="missing"></p>
+  <div class="row"><button type="button" class="main" id="goon">Weiterspielen</button><button type="button" id="anyway">Trotzdem beenden</button></div>
 </dialog>
 
 <script>
@@ -155,8 +240,9 @@ const $ = id => document.getElementById(id);
 const touch = matchMedia('(pointer: coarse)').matches;
 
 // names: Vorlage für die nächste Partie, players: laufende Partie oder null,
-// chosen: von Hand gewählter Spieler, past: frühere Stände für "Rückgängig"
-let state = { count: 2, names: [], players: null, chosen: null, past: [] };
+// chosen: von Hand gewählter Spieler, past: frühere Stände für "Rückgängig",
+// ended: Partie beendet, die Siegerehrung ist zu sehen
+let state = { count: 2, names: [], players: null, chosen: null, past: [], ended: false };
 let leaders = null; // Führende beim letzten Zeichnen, damit nur eine neue Krone hereinfällt
 let edit = null; // { p, r }: Runde, die gerade geändert wird
 
@@ -198,8 +284,11 @@ function change(fn) {
 
 function render() {
   $('setup').hidden = !!state.players;
-  $('game').hidden = !state.players;
-  state.players ? renderGame() : renderSetup();
+  $('game').hidden = !state.players || state.ended;
+  $('end').hidden = !state.players || !state.ended;
+  if (!state.players) renderSetup();
+  else if (state.ended) renderEnd();
+  else renderGame();
 }
 
 function renderSetup() {
@@ -227,6 +316,7 @@ function renderGame() {
   $('turn').style.setProperty('--c', color(now));
   $('save').textContent = edit ? 'Ändern' : 'Eintragen';
   $('more').hidden = !edit;
+  $('finish').disabled = !ps.some(p => p.scores.length);
   $('undo').disabled = !state.past.length;
   $('msg').textContent = '';
 
@@ -262,6 +352,264 @@ function renderGame() {
     return li;
   }));
 }
+
+const num = (n, digits = 0) => n.toLocaleString('de-DE', { maximumFractionDigits: digits });
+const count = (n, one, many) => `${num(n)} ${n === 1 ? one : many}`;
+const points = n => count(n, 'Punkt', 'Punkte');
+const sumTo = (p, r) => p.scores.slice(0, r).reduce((a, b) => a + b, 0);
+function listNames(ids) {
+  const n = ids.map(i => state.players[i].name);
+  if (n.length > 3) return `${n.slice(0, 2).join(', ')} und ${n.length - 2} weitere`;
+  return n.length > 1 ? n.slice(0, -1).join(', ') + ' und ' + n.at(-1) : n[0];
+}
+function dot(i) {
+  const d = el('span', { className: 'dot player' });
+  d.style.setProperty('--c', color(i));
+  return d;
+}
+
+// Hinweis, wenn nicht alle gleich viele Runden haben, sonst leer
+function unevenText() {
+  const ps = state.players, rounds = Math.max(...ps.map(p => p.scores.length));
+  const short = ps.filter(p => p.scores.length < rounds);
+  return short.length ? `Nicht alle haben ${count(rounds, 'Runde', 'Runden')} gespielt: ` +
+    short.map(p => `${p.name} ${p.scores.length || 'keine'}`).join(', ') + '.' : '';
+}
+
+// Alle Kennzahlen der Partie, nur aus den Punkten berechnet
+function analyse(ps) {
+  const ids = ps.map((_, i) => i);
+  const played = ids.filter(i => ps[i].scores.length);
+  const totals = ps.map(total);
+  const order = [...played].sort((a, b) => totals[b] - totals[a]);
+  const rank = i => 1 + played.filter(j => totals[j] > totals[i]).length;
+  const rounds = Math.max(...ps.map(p => p.scores.length));
+  const full = Math.min(...played.map(i => ps[i].scores.length));
+  const wins = ps.map(() => 0);
+  for (let r = 0; r < rounds; r++) {
+    const here = played.filter(i => r < ps[i].scores.length);
+    if (here.length < 2) continue;
+    const top = Math.max(...here.map(i => ps[i].scores[r]));
+    here.forEach(i => { if (ps[i].scores[r] === top) wins[i]++; });
+  }
+  // Führungswechsel: nur Runden, die alle gespielt haben. Gleichstand allein ist noch kein Wechsel.
+  let lead = null, changes = 0, lastChange = 0;
+  for (let r = 1; r <= full; r++) {
+    const sums = played.map(i => sumTo(ps[i], r)), top = Math.max(...sums);
+    const first = played.filter((_, k) => sums[k] === top);
+    if (first.length > 1) continue;
+    if (lead !== null && lead !== first[0]) { changes++; lastChange = r; }
+    lead = first[0];
+  }
+  return { played, totals, order, rank, rounds, full, wins, changes, lastChange };
+}
+
+function renderEnd() {
+  const ps = state.players, a = analyse(ps), solo = a.played.length === 1;
+  const first = a.order.filter(i => a.rank(i) === 1), top = a.totals[first[0]];
+  const next = a.order.find(i => a.rank(i) > 1);
+
+  $('winner').textContent = solo ? `${ps[first[0]].name}: ${points(top)}`
+    : first.length > 3 ? `${first.length} Spieler gewinnen gemeinsam!`
+    : first.length > 1 ? `${listNames(first)} gewinnen gemeinsam!` : `${ps[first[0]].name} gewinnt!`;
+  $('sub').textContent = solo ? `in ${count(a.rounds, 'Runde', 'Runden')}`
+    : next === undefined ? `Gleichstand mit ${top === 1 ? '1 Punkt' : num(top) + ' Punkten'}`
+    : `${points(top - a.totals[next])} vor ${listNames(a.order.filter(i => a.totals[i] === a.totals[next]))}`;
+
+  // Podest: der Beste in der Mitte, die nächsten abwechselnd links und rechts
+  const steps = a.order.filter(i => a.rank(i) <= 3), shown = steps.slice(0, 5), row = [];
+  shown.forEach((i, k) => k % 2 ? row.unshift(i) : row.push(i));
+  $('podium').className = shown.length > 3 ? 'many' : '';
+  $('podium').replaceChildren(...row.map(i => {
+    const d = el('div', { className: 'player r' + a.rank(i) }, el('b', { textContent: ps[i].name }),
+      el('p', {}, el('span', { textContent: a.rank(i) + '.' }), num(a.totals[i])));
+    if (a.rank(i) === 1) d.prepend(crown());
+    d.style.setProperty('--c', color(i));
+    return d;
+  }));
+  $('rest').hidden = steps.length === shown.length;
+  $('rest').textContent = `und ${steps.length - shown.length} weitere auf dem Podest`;
+
+  $('uneven').textContent = unevenText();
+  $('uneven').hidden = !$('uneven').textContent;
+
+  renderTiles(ps, a, solo);
+
+  const heads = [['', 'Platz'], ['Name'], ['Punkte'], ['Ø', 'Schnitt pro Runde'], ['Beste', 'Beste Runde']];
+  if (!solo) heads.push(['Siege', 'Gewonnene Runden']);
+  $('cells').replaceChildren(...heads.map(([t, long]) => {
+    const th = el('th', { textContent: t, scope: 'col' });
+    if (long) { th.title = long; th.setAttribute('aria-label', long); }
+    return th;
+  }));
+  const none = ps.map((_, i) => i).filter(i => !a.played.includes(i));
+  $('table').replaceChildren(...[...a.order, ...none].map(i => {
+    const s = ps[i].scores, tr = el('tr');
+    tr.append(el('td', { textContent: s.length ? a.rank(i) + '.' : '–' }), el('td', {}, dot(i), ps[i].name),
+      ...[s.length ? num(a.totals[i]) : '–', s.length ? num(a.totals[i] / s.length, 1) : '–', s.length ? num(Math.max(...s)) : '–']
+        .map(textContent => el('td', { textContent })));
+    if (!solo) tr.append(el('td', { textContent: a.wins[i] }));
+    return tr;
+  }));
+
+  $('course').hidden = solo && a.rounds < 2;
+  $('charttitle').textContent = solo ? 'Punkte pro Runde' : 'Rückstand auf die Spitze nach jeder Runde';
+  picked = null;
+  drawChart();
+}
+
+function renderTiles(ps, a, solo) {
+  const all = a.played.flatMap(i => ps[i].scores.map((v, r) => ({ v, i, r })));
+  const max = Math.max(...all.map(x => x.v)), min = Math.min(...all.map(x => x.v));
+  const sum = all.reduce((n, x) => n + x.v, 0);
+  // Wer den Wert erreicht hat: einmal mit Farbe und Runde, sonst nur die Namen
+  const holders = v => {
+    const hits = all.filter(x => x.v === v), who = [...new Set(hits.map(x => x.i))];
+    const where = hits.length === 1 ? `Runde ${hits[0].r + 1}` : '';
+    if (solo) return [where || `${hits.length}-mal`];
+    return who.length === 1 ? [dot(who[0]), ps[who[0]].name + (where && ', ' + where)] : [listNames(who)];
+  };
+  const people = ids => ids.length === 1 ? [dot(ids[0]), ps[ids[0]].name] : [listNames(ids)];
+  const tiles = [['Beste Runde', num(max), holders(max)]];
+  if (solo) tiles.push(['Schwächste Runde', num(min), holders(min)]);
+  else {
+    const w = Math.max(...a.wins);
+    if (w) tiles.push(['Meiste Rundensiege', num(w), people(a.played.filter(i => a.wins[i] === w))]);
+    if (a.full >= 3) {
+      const span = i => Math.max(...ps[i].scores) - Math.min(...ps[i].scores);
+      const least = Math.min(...a.played.map(span));
+      tiles.push(['Am beständigsten', '± ' + num(least / 2, 1), people(a.played.filter(i => span(i) === least))]);
+    }
+    if (a.full >= 2) tiles.push(['Führungswechsel', num(a.changes), [a.changes ? `zuletzt in Runde ${a.lastChange}` : 'Die Spitze blieb gleich']]);
+  }
+  tiles.push(['Schnitt pro Runde', num(sum / all.length, 1), [solo ? `aus ${count(all.length, 'Runde', 'Runden')}` : 'über alle Spieler']]);
+  if (!solo) tiles.push(['Alle zusammen', num(sum), [sum === 1 ? 'Punkt' : 'Punkte']]);
+  $('tiles').replaceChildren(...tiles.map(([label, value, text]) =>
+    el('div', {}, el('dt', { textContent: label }), el('dd', { className: 'big', textContent: value }), el('dd', {}, ...text))));
+}
+
+let picked = null; // im Verlauf angetippter Spieler
+let spots = [];    // Punkte des Verlaufs zum Antippen
+function svg(tag, attrs, text) {
+  const e = document.createElementNS('http://www.w3.org/2000/svg', tag);
+  for (const k in attrs) e.setAttribute(k, attrs[k]);
+  if (text !== undefined) e.textContent = text;
+  return e;
+}
+function drawChart() {
+  const box = $('chart'), W = box.clientWidth;
+  if (!W || !state.players || !state.ended) return;
+  const ps = state.players, a = analyse(ps), solo = a.played.length === 1;
+  const size = W > 640 ? 16 : 14, gapY = size + 5;
+  const H = Math.max(W > 640 ? 360 : 270, a.played.length * gapY + 50);
+  const label = i => ps[i].name.length > 13 ? ps[i].name.slice(0, 12) + '…' : ps[i].name;
+  const right = solo ? 14 : Math.max(...a.played.map(i => label(i).length)) * size * .58 + 26;
+  const x0 = size * 3.3, x1 = W - right, y0 = 14, y1 = H - 30;
+
+  // Verlauf je Spieler: Rückstand ab dem Start bei 0, allein die Punkte je Runde
+  const series = a.played.map(i => ({ i, pts: solo
+    ? ps[i].scores.map((v, r) => ({ r: r + 1, v }))
+    : [{ r: 0, v: 0 }, ...ps[i].scores.map((_, r) => ({ r: r + 1,
+        v: Math.max(...a.played.filter(j => ps[j].scores.length > r).map(j => sumTo(ps[j], r + 1))) - sumTo(ps[i], r + 1) }))] }));
+  const high = Math.max(1, ...series.flatMap(s => s.pts.map(p => p.v)));
+  const raw = high / 4, mag = 10 ** Math.floor(Math.log10(raw));
+  const step = Math.max(1, [1, 2, 5, 10].find(m => m * mag >= raw) * mag);
+  const end = Math.ceil(high / step) * step, r0 = solo ? 1 : 0;
+  const X = r => x0 + (x1 - x0) * (r - r0) / Math.max(1, a.rounds - r0);
+  const Y = v => solo ? y1 - (y1 - y0) * v / end : y0 + (y1 - y0) * v / end;
+
+  box.setAttribute('viewBox', `0 0 ${W} ${H}`);
+  box.style.height = H + 'px';
+  box.setAttribute('font-size', size);
+  const parts = [];
+  for (let v = 0; v <= end; v += step) {
+    parts.push(svg('line', { class: 'grid', x1: x0, x2: x1, y1: Y(v), y2: Y(v) }),
+      svg('text', { class: 'axis', x: x0 - 8, y: Y(v) + size * .35, 'text-anchor': 'end' }, v && !solo ? '−' + v : v));
+  }
+  const every = Math.ceil((a.rounds - r0 + 1) / Math.max(2, Math.floor((x1 - x0) / 34)));
+  for (let r = 1; r <= a.rounds; r += every) parts.push(svg('text', { class: 'axis', x: X(r), y: H - 6, 'text-anchor': 'middle' }, 'R' + r));
+
+  // Namen am rechten Rand so weit auseinanderschieben, dass keiner den anderen verdeckt
+  const names = series.map(s => ({ i: s.i, y: Y(s.pts.at(-1).v) })).sort((p, q) => p.y - q.y || a.order.indexOf(p.i) - a.order.indexOf(q.i));
+  names.forEach((n, k) => { if (k) n.y = Math.max(n.y, names[k - 1].y + gapY); });
+  for (let k = names.length - 1, max = y1 + 4; k >= 0; k--, max -= gapY) names[k].y = Math.min(names[k].y, max);
+
+  spots = [];
+  // Hintere Plätze zuerst zeichnen, damit die vorderen obenauf liegen
+  for (const s of [...series].sort((p, q) => a.order.indexOf(q.i) - a.order.indexOf(p.i))) {
+    const g = svg('g', { class: 'player' + (a.played.length > 6 && a.rank(s.i) > 3 ? ' faint' : '') });
+    g.dataset.i = s.i;
+    g.style.setProperty('--c', color(s.i));
+    const last = s.pts.at(-1), n = names.find(m => m.i === s.i);
+    g.append(svg('path', { class: 'line', d: s.pts.map((p, k) => (k ? 'L' : 'M') + X(p.r) + ' ' + Y(p.v)).join('') }));
+    if (!solo) g.append(svg('line', { class: 'link', x1: X(last.r), y1: Y(last.v), x2: x1 + 16, y2: n.y }),
+      svg('text', { x: x1 + 20, y: n.y + size * .35 }, label(s.i)));
+    for (const p of solo ? s.pts : [last]) g.append(svg('circle', { cx: X(p.r), cy: Y(p.v), r: 5 }));
+    parts.push(g);
+    spots.push(...s.pts.filter(p => p.r).map(p => ({ ...p, i: s.i, x: X(p.r), y: Y(p.v) })));
+    if (!solo) spots.push({ ...last, i: s.i, x: x1 + 40, y: n.y });
+  }
+  box.replaceChildren(...parts);
+  pick(picked);
+}
+function pick(p) {
+  picked = p;
+  const ps = state.players;
+  $('chart').classList.toggle('pick', !!p);
+  $('chart').querySelectorAll('g.player').forEach(g => g.classList.toggle('on', !!p && +g.dataset.i === p.i));
+  if (!p) $('read').textContent = 'Tippe auf den Verlauf, um einzelne Werte zu sehen.';
+  else if (ps.filter(q => q.scores.length).length === 1) $('read').textContent = `Runde ${p.r}: ${points(p.v)}`;
+  else $('read').textContent = `${ps[p.i].name} nach Runde ${p.r}: ${points(sumTo(ps[p.i], p.r))}, ` + (p.v ? `${num(p.v)} hinter der Spitze` : 'an der Spitze');
+}
+function pickNear(e) {
+  const b = $('chart').getBoundingClientRect(), x = e.clientX - b.left, y = e.clientY - b.top;
+  const d = s => (s.x - x) ** 2 + (s.y - y) ** 2;
+  if (spots.length) pick(spots.reduce((m, s) => d(s) < d(m) ? s : m));
+}
+$('chart').onpointermove = pickNear;
+$('chart').onpointerdown = pickNear;
+$('chart').onpointerleave = e => { if (e.pointerType === 'mouse') pick(null); };
+const resized = new ResizeObserver(drawChart);
+resized.observe($('course'));
+
+function confetti() {
+  for (let k = 0; k < 60; k++) {
+    const b = el('span', { className: 'bit' });
+    b.style.cssText = `left:${Math.random() * 100}%;background:${k % 3 ? color(k) : '#ffc928'};animation-delay:${1.9 + Math.random() * 1.2}s;--x:${Math.random() * 120 - 60}px`;
+    b.onanimationend = () => b.remove();
+    $('stage').append(b);
+  }
+}
+function finish() {
+  edit = null;
+  state.ended = true;
+  $('end').classList.add('party');
+  store();
+  render();
+  scrollTo(0, 0);
+  $('winner').focus({ preventScroll: true });
+  confetti();
+}
+$('finish').onclick = () => {
+  $('missing').textContent = unevenText();
+  $('missing').textContent ? $('early').showModal() : finish();
+};
+$('anyway').onclick = () => { $('early').close(); finish(); };
+$('goon').onclick = () => $('early').close();
+// Gleiche Spieler, neue Punkte. "Rückgängig" holt die beendete Partie zurück.
+$('rematch').onclick = () => {
+  state.ended = false;
+  leaders = null;
+  change(() => { state.players = state.players.map(p => ({ name: p.name, scores: [] })); });
+  scrollTo(0, 0);
+};
+$('resume').onclick = () => {
+  state.ended = false;
+  leaders = null;
+  store();
+  render();
+  scrollTo(0, 0);
+};
 function focusPoints() {
   scrollTo(0, 0);
   $('points').focus();
@@ -309,6 +657,7 @@ $('undo').onclick = () => {
 function reset() {
   leaders = null;
   state.players = null;
+  state.ended = false;
   state.past = [];
   state.chosen = null;
   edit = null;
@@ -318,6 +667,7 @@ function reset() {
   scrollTo(0, 0);
 }
 $('fresh').onclick = () => state.players.some(p => p.scores.length) ? $('ask').showModal() : reset();
+$('again').onclick = () => $('ask').showModal();
 $('yes').onclick = () => { $('ask').close(); reset(); };
 $('no').onclick = () => $('ask').close();
 
