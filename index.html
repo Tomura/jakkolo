@@ -143,6 +143,9 @@ td:nth-child(2),td:nth-child(3){font-weight:700}
 dialog{border:0;border-radius:14px;padding:22px;max-width:min(420px,calc(100vw - 32px));background:var(--bg);color:var(--ink)}
 dialog::backdrop{background:#0009}
 dialog .row{margin-top:18px}
+#privacyopen{display:block;margin:20px auto 0;border:0;font-weight:400;font-size:15px;color:var(--soft);text-decoration:underline}
+#privacy p{margin-top:12px;overflow-wrap:anywhere}
+#privacy a{color:inherit}
 </style>
 </head>
 <body>
@@ -172,6 +175,7 @@ dialog .row{margin-top:18px}
     </div>
     <div id="names"></div>
     <button class="main">Partie starten</button>
+    <button type="button" id="privacyopen">Datenschutz</button>
   </form>
 </main>
 
@@ -251,6 +255,17 @@ dialog .row{margin-top:18px}
   <h2>Partie schon beenden?</h2>
   <p id="missing"></p>
   <div class="row"><button type="button" class="main" id="goon">Weiterspielen</button><button type="button" id="anyway">Trotzdem beenden</button></div>
+</dialog>
+
+<!-- Entwurf: Vor der Veröffentlichung [Name] und [Kontakt] ausfüllen -->
+<dialog id="privacy" aria-labelledby="privacytitle">
+  <h2 id="privacytitle" tabindex="-1" autofocus>Datenschutz</h2>
+  <p>Diese App ist ein privates Projekt ohne Werbung, Tracking und Cookies.</p>
+  <p><b>Verantwortlich:</b> [Name], [Kontakt]</p>
+  <p><b>Deine Spieldaten:</b> Namen, Punkte und Einstellungen speichert die App nur in deinem Browser. Sie werden nicht an mich oder andere übertragen. Du löschst sie, indem du die Websitedaten im Browser löschst.</p>
+  <p><b>Hosting:</b> Die Seite liegt bei GitHub Pages, einem Dienst der GitHub, Inc. in den USA. Beim Aufruf verarbeitet GitHub deine IP-Adresse und speichert sie aus Sicherheitsgründen. Dabei können Daten in die USA übertragen werden. Ich selbst habe keinen Zugriff darauf. Rechtsgrundlage ist das berechtigte Interesse an einem sicheren Betrieb der Seite (Art. 6 Abs. 1 lit. f DSGVO). Wie lange GitHub die Daten speichert, steht in der <a href="https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement" target="_blank" rel="noopener">Datenschutzerklärung von GitHub</a>.</p>
+  <p><b>Deine Rechte:</b> Du hast nach der DSGVO das Recht auf Auskunft, Berichtigung, Löschung, Einschränkung der Verarbeitung und Widerspruch. Außerdem kannst du dich bei einer Datenschutzaufsichtsbehörde beschweren.</p>
+  <div class="row"><button type="button" class="main" id="privacyclose">Schließen</button></div>
 </dialog>
 
 <script>
@@ -801,6 +816,8 @@ $('fresh').onclick = () => state.players.some(p => p.scores.length) ? $('ask').s
 $('again').onclick = () => $('ask').showModal();
 $('yes').onclick = () => { $('ask').close(); reset(); };
 $('no').onclick = () => $('ask').close();
+$('privacyopen').onclick = () => $('privacy').showModal();
+$('privacyclose').onclick = () => $('privacy').close();
 
 // Zweiter offener Tab: Stand übernehmen, statt ihn später zu überschreiben.
 addEventListener('storage', e => { if (e.key === KEY && e.newValue) { load(); edit = null; $('names').replaceChildren(); render(); } });
