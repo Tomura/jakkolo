@@ -1,0 +1,17 @@
+{
+  "name": "Jakkolo Punktezähler",
+  "short_name": "Jakkolo",
+  "description": "Punkte beim Jakkolo (Sjoelen) mitschreiben",
+  "lang": "de",
+  "id": "./",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#efb768",
+  "theme_color": "#efb768",
+  "icons": [
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

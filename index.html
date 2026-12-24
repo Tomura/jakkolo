@@ -5,6 +5,11 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Jakkolo Punktezähler</title>
 <meta name="description" content="Punkte beim Jakkolo (Sjoelen) mitschreiben: Runden, Gesamtpunkte und Abstand zum Besten.">
+<meta name="theme-color" content="#efb768" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#4a2b14" media="(prefers-color-scheme: dark)">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-180.png">
 <style>
 :root{color-scheme:light dark;
   --bg:light-dark(#fff,#20130b);--ink:light-dark(#2a1608,#fbeedd);--soft:light-dark(#6d543f,#cbb096);
@@ -47,6 +52,14 @@ svg{display:block;width:100%;height:auto}
 #entry{display:flex;gap:10px;margin-top:14px}
 #points{font-size:28px;font-weight:700;height:60px;flex:1}
 #entry button{height:60px}
+/* Punkterechner */
+#toggle{margin-top:12px;min-height:44px;font-size:16px;padding:6px 14px}
+#gates{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;max-width:440px;margin-top:14px}
+#gates div{display:grid;gap:6px;text-align:center}
+#gates label{background:#2a1608;border-radius:40px 40px 0 0;font-size:24px;font-weight:700;padding:8px 0 2px}
+#gates input{text-align:center;font-size:22px;font-weight:700;padding:4px;border-color:#fff}
+#gates button{padding:0;font-size:24px}
+#sumup{margin-top:10px;min-height:2.9em}
 #more{margin-top:10px}
 #msg{min-height:1.45em;margin-top:6px;font-weight:700}
 
@@ -170,6 +183,11 @@ dialog .row{margin-top:18px}
       <input id="points" inputmode="numeric" maxlength="4" placeholder="Punkte" aria-labelledby="label who">
       <button class="main" id="save">Eintragen</button>
     </form>
+    <button type="button" id="toggle" aria-controls="calc"></button>
+    <div id="calc" hidden>
+      <div id="gates"></div>
+      <p id="sumup" role="status"></p>
+    </div>
     <p id="msg" role="status"></p>
     <div class="row" id="more" hidden>
       <button type="button" id="cancel">Abbrechen</button>
@@ -246,8 +264,9 @@ const touch = matchMedia('(pointer: coarse)').matches;
 
 // names: Vorlage für die nächste Partie, players: laufende Partie oder null,
 // chosen: von Hand gewählter Spieler, past: frühere Stände für "Rückgängig",
-// ended: Partie beendet, die Siegerehrung ist zu sehen, view: gewählte Ansicht im Verlauf
-let state = { count: 2, names: [], players: null, chosen: null, past: [], ended: false, view: 'gap' };
+// ended: Partie beendet, die Siegerehrung ist zu sehen, view: gewählte Ansicht im Verlauf,
+// calc: Punkterechner aufgeklappt
+let state = { count: 2, names: [], players: null, chosen: null, past: [], ended: false, view: 'gap', calc: false };
 let leaders = null; // Führende beim letzten Zeichnen, damit nur eine neue Krone hereinfällt
 let edit = null; // { p, r }: Runde, die gerade geändert wird
 
@@ -276,13 +295,63 @@ function active() {
   const n = state.players.map(p => p.scores.length);
   return n.indexOf(Math.min(...n));
 }
+
+// Punkterechner: Tore in der Reihenfolge auf dem Brett. Je ein Stein in allen vier Toren
+// zählt zusammen 20 Punkte, jeder übrige Stein den Wert seines Tors.
+const GATES = [2, 3, 4, 1], STONES = 30;
+const inputs = GATES.map((g, k) => {
+  const input = el('input', { id: 'gate' + g, inputMode: 'numeric', maxLength: 2, placeholder: '0' });
+  const step = d => {
+    input.value = Math.max(0, stones(k) + d) || '';
+    calculate();
+  };
+  const plus = el('button', { type: 'button', textContent: '+', onclick: () => step(1) });
+  const minus = el('button', { type: 'button', textContent: '−', onclick: () => step(-1) });
+  plus.setAttribute('aria-label', `Ein Stein mehr in Tor ${g}`);
+  minus.setAttribute('aria-label', `Ein Stein weniger in Tor ${g}`);
+  const label = el('label', { htmlFor: input.id, textContent: g });
+  label.setAttribute('aria-label', `Steine in Tor ${g}`);
+  input.oninput = () => { input.value = input.value.replace(/\D/g, ''); calculate(); };
+  input.onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); $('entry').requestSubmit(); } };
+  $('gates').append(el('div', {}, label, plus, input, minus));
+  return input;
+});
+function stones(k) { return Number(inputs[k].value) || 0; }
+function calculate() {
+  const n = GATES.map((_, k) => stones(k)), all = n.reduce((a, b) => a + b, 0);
+  const sets = Math.min(...n), rest = n.reduce((a, c, k) => a + (c - sets) * GATES[k], 0);
+  $('points').value = sets * 20 + rest;
+  $('msg').textContent = '';
+  showSum(all, `${sets} × 20 für volle Reihen + ${rest} für übrige Steine = ${sets * 20 + rest}. ` +
+    (all > STONES ? `Das sind ${all} Steine, üblich sind ${STONES}.` : `${all} von ${STONES} Steinen.`));
+}
+function showSum(any, text) {
+  $('sumup').textContent = any ? text : 'Trage ein, wie viele Steine in jedem Tor liegen. Eine volle Reihe, also ein Stein in jedem Tor, zählt 20.';
+}
+function clearGates() {
+  inputs.forEach(i => { i.value = ''; });
+  showSum(0);
+}
+function clearInput() {
+  $('points').value = '';
+  clearGates();
+}
+function renderCalc() {
+  $('calc').hidden = !state.calc;
+  $('toggle').textContent = state.calc ? 'Punkterechner schließen' : 'Punkterechner öffnen';
+  $('toggle').setAttribute('aria-expanded', state.calc);
+}
+// Von Hand eingetippte Punkte gehen vor, der Rechner fängt dann neu an
+$('points').oninput = clearGates;
+$('toggle').onclick = () => { state.calc = !state.calc; store(); renderCalc(); };
+
 function change(fn) {
   state.past.push(JSON.stringify(state.players));
   state.past = state.past.slice(-50);
   fn();
   state.chosen = null;
   edit = null;
-  $('points').value = '';
+  clearInput();
   store();
   render();
 }
@@ -294,7 +363,28 @@ function render() {
   if (!state.players) renderSetup();
   else if (state.ended) renderEnd();
   else renderGame();
+  keepAwake();
 }
+
+// Bildschirm während Partie und Siegerehrung anlassen. Nach 30 Minuten ohne Eingabe darf er
+// ausgehen, damit ein vergessenes Handy nicht leer läuft. Ohne Unterstützung passiert nichts.
+const IDLE = 30 * 60 * 1000;
+let lock = null, asking = false, lastTouch = Date.now();
+async function keepAwake() {
+  const want = () => !!state.players && document.visibilityState === 'visible' && Date.now() - lastTouch < IDLE;
+  if (!want()) { lock?.release().catch(() => {}); lock = null; return; }
+  if (lock && !lock.released || asking || !navigator.wakeLock) return;
+  asking = true;
+  try {
+    lock = await navigator.wakeLock.request('screen');
+    if (!want()) { lock.release().catch(() => {}); lock = null; }
+  } catch { /* etwa bei Energiesparmodus: dann geht der Bildschirm normal aus */ }
+  asking = false;
+}
+addEventListener('pointerdown', () => { lastTouch = Date.now(); keepAwake(); });
+addEventListener('keydown', () => { lastTouch = Date.now(); });
+document.addEventListener('visibilitychange', () => { lastTouch = Date.now(); keepAwake(); });
+setInterval(keepAwake, 60 * 1000);
 
 function renderSetup() {
   $('count').textContent = state.count;
@@ -324,6 +414,7 @@ function renderGame() {
   $('finish').disabled = !ps.some(p => p.scores.length);
   $('undo').disabled = !state.past.length;
   $('msg').textContent = '';
+  renderCalc();
 
   const top = Math.max(...ps.map(total));
   const begun = ps.some(p => p.scores.length);
@@ -340,12 +431,12 @@ function renderGame() {
       gap,
       el('span', { className: 'total', textContent: sum }));
     if (best) head.prepend(crown());
-    head.onclick = () => { edit = null; state.chosen = i; $('points').value = ''; store(); render(); focusPoints(); };
+    head.onclick = () => { edit = null; state.chosen = i; clearInput(); store(); render(); focusPoints(); };
     const rounds = el('div', { className: 'rounds' }, ...p.scores.map((s, r) => {
       const b = el('button', { type: 'button' }, el('small', { textContent: 'R' + (r + 1) }), String(s));
       b.setAttribute('aria-label', `${p.name}, Runde ${r + 1}: ${s} Punkte, ändern`);
       b.setAttribute('aria-pressed', !!edit && edit.p === i && edit.r === r);
-      b.onclick = () => { edit = { p: i, r }; render(); $('points').value = s; focusPoints(); $('points').select(); };
+      b.onclick = () => { edit = { p: i, r }; clearInput(); render(); $('points').value = s; focusPoints(); $('points').select(); };
       return b;
     }));
     if (!p.scores.length) rounds.append(el('span', { className: 'none', textContent: 'Noch keine Runde' }));
@@ -685,12 +776,12 @@ $('entry').onsubmit = e => {
   touch ? $('points').blur() : $('points').focus();
 };
 $('remove').onclick = () => { const { p, r } = edit; change(() => state.players[p].scores.splice(r, 1)); };
-$('cancel').onclick = () => { edit = null; $('points').value = ''; render(); };
+$('cancel').onclick = () => { edit = null; clearInput(); render(); };
 $('undo').onclick = () => {
   state.players = JSON.parse(state.past.pop());
   state.chosen = null;
   edit = null;
-  $('points').value = '';
+  clearInput();
   store();
   render();
 };
@@ -701,7 +792,7 @@ function reset() {
   state.past = [];
   state.chosen = null;
   edit = null;
-  $('points').value = '';
+  clearInput();
   store();
   render();
   scrollTo(0, 0);
@@ -713,6 +804,9 @@ $('no').onclick = () => $('ask').close();
 
 // Zweiter offener Tab: Stand übernehmen, statt ihn später zu überschreiben.
 addEventListener('storage', e => { if (e.key === KEY && e.newValue) { load(); edit = null; $('names').replaceChildren(); render(); } });
+
+// Offline nutzbar, siehe sw.js
+if ('serviceWorker' in navigator && location.protocol !== 'file:') navigator.serviceWorker.register('sw.js').catch(() => {});
 
 load();
 store();

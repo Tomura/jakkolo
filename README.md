@@ -6,7 +6,7 @@ Kleiner Demonstrator für meine Eltern, um zu verstehen was Vibe coding macht.
 
 Punkte beim Jakkolo (Sjoelen) mitschreiben, für 1 bis 20 Spieler. Der Spielstand liegt im Local Storage des Browsers.
 
-Die App besteht nur aus `index.html` und braucht keinen Build. Zum Ausprobieren die Datei im Browser öffnen.
+Die App steckt in `index.html` und braucht keinen Build. Zum Ausprobieren die Datei im Browser öffnen. `sw.js`, `manifest.webmanifest` und die Icons sorgen dafür, dass man sie auf dem Startbildschirm ablegen und ohne Internet benutzen kann.
 
 ## Veröffentlichen
 
